@@ -1,0 +1,65 @@
+Build a full-stack web app prototype called “TCG Zoeira” (card pack simulator) inspired by Pokémon TCG Pocket, focused ONLY on logging in with Discord, opening daily packs, and viewing a collection. No battles.
+
+Tech stack (must use):
+- Next.js (App Router) + TypeScript
+- NextAuth (Auth.js) with Discord OAuth
+- Tailwind CSS for styling
+- Prisma ORM
+- SQLite for prototype persistence (file-based DB) so it works in Replit easily
+(We’ll migrate to Supabase later; keep the code DB-agnostic where possible.)
+
+Core features:
+1) Discord Login
+- “Login with Discord” button.
+- After login show Discord username + avatar.
+- Store user in DB keyed by discord_id.
+
+2) Daily packs (limit: 2 packs per day per user)
+- Each logged-in user can open exactly 2 packs per calendar day (use server time, store the date string like YYYY-MM-DD).
+- Each pack contains 5 cards.
+- Implement a simple rarity system: C, R, SR, UR with default odds per card:
+  - UR 1%, SR 7%, R 22%, C 70%
+- Guarantee: each pack must contain at least one R or better.
+- Save pack openings to DB and update user’s collection counts.
+
+3) Placeholder card set
+- Seed the database with ~40 placeholder cards:
+  - 25 Common, 10 Rare, 4 Super Rare, 1 Ultra Rare
+- Each card has: id, name, rarity, flavorText, imageUrl (placeholder), setName
+- Use simple internal-joke style names (generic placeholders are fine).
+
+4) Collection page
+- Grid gallery of cards the user owns.
+- Show quantity badge on each card.
+- Filters: rarity (all/C/R/SR/UR) + search by name.
+- Stats header: total owned, unique owned, packs opened today (0–2), remaining packs today.
+
+Pages/Routes (App Router):
+- /                Home: login + “Open Pack” + links to Collection
+- /collection      Collection view + filters + stats
+- /api/open-pack   POST: opens a pack for current user (enforces daily limit)
+
+Data model (Prisma):
+- User: id, discordId (unique), name, avatarUrl, createdAt
+- Card: id, name, rarity, flavorText, imageUrl, setName
+- UserCard: id, userId, cardId, quantity, firstObtainedAt, updatedAt (unique userId+cardId)
+- PackOpen: id, userId, openedAt, openedDate (YYYY-MM-DD), resultsJson
+
+Implementation notes:
+- Use NextAuth session (JWT strategy ok).
+- Protect /collection and /api/open-pack (must be logged in).
+- All pack logic must run server-side (API route) to prevent cheating.
+- Provide clean UI with Tailwind (simple, mobile-friendly).
+- Include a “Reset DB” dev-only script or instructions (optional).
+
+Deliverables:
+- Working app in Replit: login, open up to 2 packs/day, collection persists in SQLite.
+- Clear README with setup steps and environment variables required:
+  - DISCORD_CLIENT_ID
+  - DISCORD_CLIENT_SECRET
+  - NEXTAUTH_SECRET
+  - NEXTAUTH_URL (Replit URL)
+- Include instructions for Discord Developer Portal redirect URL:
+  - https://<replit-domain>/api/auth/callback/discord
+
+Start by scaffolding the Next.js app, adding Tailwind, NextAuth Discord provider, Prisma + SQLite, then implement seeding and the open-pack endpoint, then build the collection UI.
