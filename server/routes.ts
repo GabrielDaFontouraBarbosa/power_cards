@@ -39,7 +39,7 @@ export async function registerRoutes(
     const opens = await storage.getPackOpensToday((req.user as any).id, today);
     res.json({
       openedToday: opens.length,
-      remaining: Math.max(0, 2 - opens.length)
+      remaining: 999 // unlimited
     });
   });
 
@@ -52,13 +52,7 @@ export async function registerRoutes(
     const today = getTodayString();
     const opens = await storage.getPackOpensToday(userId, today);
 
-    if (opens.length >= 2) {
-      return res.status(400).json({
-        success: false,
-        cards: [],
-        message: "Daily limit reached. You can only open 2 packs per day."
-      });
-    }
+    // No limit on pack opening - users can open unlimited packs
 
     // Pack logic
     const allCards = await storage.getCards();
@@ -130,7 +124,7 @@ export async function registerRoutes(
       totalOwned: userCardsData.reduce((acc, uc) => acc + uc.quantity, 0),
       uniqueOwned: userCardsData.length,
       packsOpenedToday: opens.length,
-      remainingPacksToday: Math.max(0, 2 - opens.length),
+      remainingPacksToday: 999, // unlimited
     };
 
     res.json({

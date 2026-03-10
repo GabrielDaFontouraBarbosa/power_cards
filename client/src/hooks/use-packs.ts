@@ -51,3 +51,23 @@ export function useOpenPack() {
     },
   });
 }
+
+export function useResetPacks() {
+  const queryClient = useQueryClient();
+  return useMutation<{ success: boolean }, Error, void>({
+    mutationFn: async () => {
+      const res = await fetch("/api/packs/reset", {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to reset packs");
+      }
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/packs/status"] });
+    },
+  });
+}

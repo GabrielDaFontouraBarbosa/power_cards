@@ -20,6 +20,7 @@ export interface IStorage {
   
   getPackOpensToday(userId: number, dateString: string): Promise<PackOpen[]>;
   logPackOpen(userId: number, dateString: string, cardIds: number[]): Promise<PackOpen>;
+  resetPackOpensToday(userId: number, dateString: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -101,6 +102,12 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(packOpens)
+      .where(and(eq(packOpens.userId, userId), eq(packOpens.openedDate, dateString)));
+  }
+
+  async resetPackOpensToday(userId: number, dateString: string): Promise<void> {
+    await db
+      .delete(packOpens)
       .where(and(eq(packOpens.userId, userId), eq(packOpens.openedDate, dateString)));
   }
 

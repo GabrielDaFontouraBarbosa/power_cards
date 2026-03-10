@@ -57,6 +57,14 @@ export const api = {
         }),
         401: errorSchemas.unauthorized,
       }
+    },
+    reset: {
+      method: 'POST' as const,
+      path: '/api/packs/reset' as const,
+      responses: {
+        200: z.object({ success: z.boolean() }),
+        401: errorSchemas.unauthorized,
+      }
     }
   },
   collection: {

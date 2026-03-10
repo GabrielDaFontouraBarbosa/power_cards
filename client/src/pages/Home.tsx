@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePackStatus, useOpenPack } from "@/hooks/use-packs";
 import { PackRevealModal } from "@/components/PackRevealModal";
 import { Button } from "@/components/ui/button";
-import { Package, ArrowRight, Loader2 } from "lucide-react";
+import { Package, ArrowRight, Loader2, Layers } from "lucide-react";
 import type { Card } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
@@ -57,11 +57,11 @@ export default function Home() {
             <Package size={48} strokeWidth={1.5} />
           </div>
           <h1 className="text-5xl sm:text-7xl font-display font-black tracking-tight text-foreground mb-4">
-            Collect. Trade. <br/>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">Dominate.</span>
+            Colecione, Troque <br/>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">Victor Gomes.</span>
           </h1>
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto font-medium">
-            Open daily digital booster packs, build your dream collection, and show off your rarest finds to the world.
+            Descubra as cartas dos maiores buchas de Realengo e venda sua alma para Gabriel Fontinho
           </p>
         </div>
 
@@ -72,8 +72,8 @@ export default function Home() {
           </div>
         ) : !user ? (
           <div className="glass-panel p-8 rounded-3xl w-full max-w-md mx-auto mt-4">
-            <h3 className="font-display font-bold text-2xl mb-2">Ready to start?</h3>
-            <p className="text-muted-foreground mb-6">Login securely with Discord to claim your first pack.</p>
+            <h3 className="font-display font-bold text-2xl mb-2">Preparado?</h3>
+            <p className="text-muted-foreground mb-6">Venda suas informações pessoais para mim e ganhe dopamina grátis!s.</p>
             <a href="/api/auth/discord" className="block w-full">
               <Button size="lg" className="w-full text-lg h-14 rounded-xl shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/40 transition-all font-bold">
                 Login with Discord
@@ -87,19 +87,19 @@ export default function Home() {
             <div className="glass-panel p-8 rounded-3xl border-2 border-primary/10 relative overflow-hidden">
               <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/10 rounded-full blur-3xl" />
               
-              <h3 className="font-display font-bold text-2xl mb-1 relative z-10">Daily Booster Packs</h3>
+              <h3 className="font-display font-bold text-2xl mb-1 relative z-10">Booster Diário</h3>
               
               {isPackStatusLoading ? (
                 <div className="h-6 w-32 bg-muted rounded animate-pulse my-4" />
               ) : (
                 <p className="text-muted-foreground font-medium mb-6 relative z-10">
-                  You have <strong className="text-foreground">{packStatus?.remaining || 0}</strong> packs remaining today.
+                  Abra quantos pacotes você quiser hoje! 🎉
                 </p>
               )}
 
               <Button 
                 onClick={handleOpenPack}
-                disabled={openPackMutation.isPending || (packStatus?.remaining === 0)}
+                disabled={openPackMutation.isPending}
                 size="lg"
                 className="w-full text-lg h-16 rounded-2xl shadow-xl shadow-primary/30 hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/40 transition-all duration-300 font-bold bg-gradient-to-r from-primary to-blue-500 text-white border-0 relative overflow-hidden group"
               >

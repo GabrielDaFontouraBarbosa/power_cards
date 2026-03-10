@@ -16,7 +16,7 @@ export function Navbar() {
             <PackageOpen size={24} className="group-hover:-rotate-12 transition-transform duration-300" />
           </div>
           <span className="font-display font-bold text-2xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground/70">
-            TCG Zoeira
+            Power Cards
           </span>
         </Link>
 
@@ -26,7 +26,7 @@ export function Navbar() {
               <>
                 <Link href="/collection" className="hidden sm:flex items-center gap-2 font-semibold text-muted-foreground hover:text-primary transition-colors">
                   <Layers size={20} />
-                  <span>My Collection</span>
+                  <span>Minha coleção</span>
                 </Link>
                 
                 <div className="h-8 w-px bg-border mx-2 hidden sm:block" />
