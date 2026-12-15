@@ -50,6 +50,11 @@ Resposta: `{ "discordId": "...", "balance": 300, "duplicate": false }`
 Resposta: `{ "registered": true, "username": "Victor", "coins": 300, "uniqueCards": 17, "totalCards": 20 }`.
 Bom pra um `/saldo` ou `/perfil` no Discord.
 
+## No bot Fonterector
+
+Já está pronto no repositório `fonterector` (`moedas.py` + `/saldo` no `bot.py`, seção "Moedas do Power Cards" do README de lá).
+Basta pôr `power_cards_url` e `power_cards_key` no `discord.json`. O código abaixo é um resumo do que ele faz.
+
 ## Código pro `bot.py`
 
 Usa só `urllib`, que o bot já importa, então não precisa instalar nada.
@@ -132,7 +137,7 @@ A chave inclui o bloco de 10 minutos, então reiniciar o bot no meio não paga d
 
 Uma ordem que faz sentido, do mais fácil pro mais trabalhoso:
 
-1. **Moedas por call + `/saldo`** (o código acima). Já dá pra usar as moedas no site.
+1. ~~**Moedas por call + `/saldo`**~~ feito.
 2. **Quests diárias/semanais** no bot: "jogue 1 partida de Fonterector", "fique 1h na call", "abra 3 pacotes".
    Pra quests sobre o Power Cards, o site pode ganhar um endpoint `GET /api/bot/users/<id>/stats` (pacotes abertos hoje etc.).
 3. **Bounty**: `/bounty criar descrição recompensa` → o criador **paga a recompensa na hora** (vai pra um "cofre"),
