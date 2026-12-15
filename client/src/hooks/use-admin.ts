@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { AdminCard, AdminUser } from "@shared/routes";
+import type { AdminCard, AdminUser, BountyView } from "@shared/routes";
 import type { Card, InsertCard } from "@shared/schema";
 import { apiFetch } from "@/lib/api";
 
@@ -49,6 +49,24 @@ export function useGrantCoins() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: USERS_KEY });
       qc.invalidateQueries({ queryKey: ["/api/packs/status"] });
+    },
+  });
+}
+
+export function useAdminBounties(status: string) {
+  return useQuery<BountyView[]>({
+    queryKey: ["/api/admin/bounties", status],
+    queryFn: () => apiFetch<BountyView[]>(`/api/admin/bounties?status=${status}`),
+  });
+}
+
+export function useResolveBounty() {
+  const qc = useQueryClient();
+  return useMutation<BountyView, Error, { id: number; payTo: "hunter" | "creator" }>({
+    mutationFn: ({ id, payTo }) => apiFetch(`/api/admin/bounties/${id}/resolve`, { method: "POST", json: { payTo } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/admin/bounties"] });
+      qc.invalidateQueries({ queryKey: USERS_KEY });
     },
   });
 }

@@ -25,6 +25,10 @@ export const config = {
   ),
   /** Chave que o bot manda no header Authorization: Bearer <chave>. Sem ela, a API do bot fica desligada. */
   botApiKey: process.env.BOT_API_KEY || "",
+  /** Recompensa mínima de um bounty. */
+  bountyMinReward: intEnv("BOUNTY_MIN_REWARD", 10),
+  /** Quantos bounties abertos (ainda sem ninguém, ou em andamento) cada pessoa pode ter ao mesmo tempo. */
+  bountyMaxOpen: intEnv("BOUNTY_MAX_OPEN", 5),
 };
 
 export const PACK_SIZE = 5;

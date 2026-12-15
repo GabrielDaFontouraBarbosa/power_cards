@@ -64,11 +64,36 @@ export const coinTransactions = pgTable("coin_transactions", {
   userId: integer("user_id").notNull(),
   amount: integer("amount").notNull(),
   reason: text("reason").notNull(),
-  source: text("source").notNull(), // "bot" | "admin" | "pack"
+  source: text("source").notNull(), // "bot" | "admin" | "pack" | "bounty"
   idempotencyKey: text("idempotency_key").unique(),
   createdAt: timestamp("created_at").defaultNow(),
 }, (t) => ({
   byUser: index("coin_tx_user_idx").on(t.userId),
+}));
+
+// Bounty: alguém oferece moedas por um favor/serviço. A recompensa sai da conta de quem cria
+// na hora (fica "no cofre") e vai pra quem fez quando o criador confirma.
+export const BOUNTY_STATUSES = ["open", "accepted", "disputed", "done", "cancelled"] as const;
+export type BountyStatus = (typeof BOUNTY_STATUSES)[number];
+
+export const bounties = pgTable("bounties", {
+  id: serial("id").primaryKey(),
+  creatorId: integer("creator_id").notNull(),
+  hunterId: integer("hunter_id"),
+  title: text("title").notNull(),
+  description: text("description"),
+  reward: integer("reward").notNull(),
+  status: text("status").notNull().default("open"),
+  createdAt: timestamp("created_at").defaultNow(),
+  acceptedAt: timestamp("accepted_at"),
+  closedAt: timestamp("closed_at"),
+  // Quem fechou a disputa no site (admin) e como
+  resolution: text("resolution"),
+  // Chave que o bot manda ao criar: se repetir a chamada, devolve o mesmo bounty em vez de cobrar de novo
+  createKey: text("create_key").unique(),
+}, (t) => ({
+  byStatus: index("bounties_status_idx").on(t.status),
+  byCreator: index("bounties_creator_idx").on(t.creatorId),
 }));
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, coins: true });
@@ -93,3 +118,4 @@ export type InsertCard = z.infer<typeof cardInputSchema>;
 export type UserCard = typeof userCards.$inferSelect;
 export type PackOpen = typeof packOpens.$inferSelect;
 export type CoinTransaction = typeof coinTransactions.$inferSelect;
+export type Bounty = typeof bounties.$inferSelect;

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { useLocation } from "wouter";
-import { Loader2, Plus, Upload, ImagePlus, Trash2, Search, EyeOff, Users } from "lucide-react";
+import { Loader2, Plus, Upload, ImagePlus, Trash2, Search, EyeOff, Users, Target } from "lucide-react";
 import { RARITIES, type Card, type InsertCard, type Rarity } from "@shared/schema";
 import type { AdminCard } from "@shared/routes";
 import { useAuth } from "@/hooks/use-auth";
 import {
   useAdminCards, useSaveCard, useDeleteCard, useUploadImage, useAdminUsers, useGrantCoins,
+  useAdminBounties, useResolveBounty,
 } from "@/hooks/use-admin";
 import { prepareCardImage, nameFromFilename } from "@/lib/image";
 import { CardItem } from "@/components/CardItem";
@@ -61,9 +62,11 @@ export default function Admin() {
         <TabsList className="mb-6">
           <TabsTrigger value="cards">Cartas</TabsTrigger>
           <TabsTrigger value="users"><Users size={16} className="mr-1" /> Jogadores e moedas</TabsTrigger>
+          <TabsTrigger value="bounties"><Target size={16} className="mr-1" /> Bounties</TabsTrigger>
         </TabsList>
         <TabsContent value="cards"><CardsTab /></TabsContent>
         <TabsContent value="users"><UsersTab /></TabsContent>
+        <TabsContent value="bounties"><BountiesTab /></TabsContent>
       </Tabs>
     </div>
   );
@@ -493,6 +496,87 @@ function UsersTab() {
         </tbody>
       </table>
       {users?.length === 0 && <p className="p-6 text-center text-muted-foreground">Ninguém ainda.</p>}
+    </div>
+  );
+}
+
+// ───────── Bounties ─────────
+
+const BOUNTY_STATUS: Record<string, { label: string; cls: string }> = {
+  open: { label: "Aberto", cls: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200" },
+  accepted: { label: "Em andamento", cls: "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200" },
+  disputed: { label: "Em disputa", cls: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200" },
+  done: { label: "Concluído", cls: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200" },
+  cancelled: { label: "Cancelado", cls: "bg-muted text-muted-foreground" },
+};
+
+function BountiesTab() {
+  const [status, setStatus] = useState("active");
+  const { data: list, isLoading } = useAdminBounties(status);
+  const resolve = useResolveBounty();
+  const { toast } = useToast();
+
+  async function decide(id: number, payTo: "hunter" | "creator", who: string) {
+    const what = payTo === "hunter" ? `pagar ${who}` : `devolver pra ${who}`;
+    if (!confirm(`Bounty #${id}: ${what}?`)) return;
+    try {
+      await resolve.mutateAsync({ id, payTo });
+      toast({ title: `Bounty #${id} resolvido` });
+    } catch (err) {
+      toast({ title: "Não foi", description: (err as Error).message, variant: "destructive" });
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex gap-1 flex-wrap mb-4">
+        {[["active", "Em andamento"], ["disputed", "Disputas"], ["all", "Todos"]].map(([v, label]) => (
+          <button
+            key={v}
+            onClick={() => setStatus(v)}
+            className={`px-3 py-1.5 rounded-full text-sm font-bold ${status === v ? "bg-foreground text-background" : "bg-background text-muted-foreground hover:bg-muted"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-muted-foreground mb-4">
+        Bounties são criados pelo bot no Discord. Aqui você decide as disputas: pagar quem fez ou devolver as moedas pra quem criou.
+      </p>
+      {isLoading ? <CenteredLoader /> : (
+        <div className="space-y-3">
+          {(list ?? []).map((b) => (
+            <div key={b.id} className="glass-panel rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-3 justify-between">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-bold">#{b.id} {b.title}</span>
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${BOUNTY_STATUS[b.status]?.cls}`}>{BOUNTY_STATUS[b.status]?.label}</span>
+                  <span className="text-sm font-bold">{b.reward} 🪙</span>
+                </div>
+                {b.description && <p className="text-sm text-muted-foreground mt-1 break-words">{b.description}</p>}
+                <p className="text-xs text-muted-foreground mt-1">
+                  Criou: <b>{b.creator.username}</b>
+                  {b.hunter && <> · Aceitou: <b>{b.hunter.username}</b></>}
+                  {b.resolution && <> · {b.resolution}</>}
+                </p>
+              </div>
+              {["open", "accepted", "disputed"].includes(b.status) && (
+                <div className="flex gap-2 shrink-0">
+                  {b.hunter && (
+                    <Button size="sm" disabled={resolve.isPending} onClick={() => decide(b.id, "hunter", b.hunter!.username)}>
+                      Pagar {b.hunter.username}
+                    </Button>
+                  )}
+                  <Button size="sm" variant="outline" disabled={resolve.isPending} onClick={() => decide(b.id, "creator", b.creator.username)}>
+                    Devolver pra {b.creator.username}
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+          {list?.length === 0 && <p className="p-6 text-center text-muted-foreground">Nenhum bounty aqui.</p>}
+        </div>
+      )}
     </div>
   );
 }

@@ -50,9 +50,42 @@ Resposta: `{ "discordId": "...", "balance": 300, "duplicate": false }`
 Resposta: `{ "registered": true, "username": "Victor", "coins": 300, "uniqueCards": 17, "totalCards": 20 }`.
 Bom pra um `/saldo` ou `/perfil` no Discord.
 
+## Bounties
+
+Um membro oferece moedas por um favor ou serviço; outro aceita, faz, e recebe. A regra mora em `server/bounties.ts`.
+
+```
+open ──aceitar──▶ accepted ──criador confirma──▶ done        (recompensa vai pra quem fez)
+ │                  │  ▲
+ │                  │  └─ quem aceitou desiste ─▶ volta pra open
+ │                  └──disputa (criador ou quem aceitou)──▶ disputed ──admin no site──▶ done ou cancelled
+ └─criador cancela─▶ cancelled                    (recompensa volta pro criador)
+```
+
+- A recompensa **sai da conta do criador na hora** e fica num cofre. Ninguém promete moeda que não tem.
+- Depois que alguém aceitou, o criador **não cancela sozinho** (senão pedia o favor e pegava as moedas de volta).
+  Se der ruim, qualquer um dos dois abre disputa e um admin decide em `/admin` → Bounties.
+- Limites: recompensa mínima `BOUNTY_MIN_REWARD` (10), no máximo `BOUNTY_MAX_OPEN` (5) bounties em andamento por pessoa.
+- Ninguém aceita o próprio bounty; se dois aceitam ao mesmo tempo, só um fica.
+
+Endpoints (todos com `Authorization: Bearer <BOT_API_KEY>`; quem age vai no corpo como `{ "discordId", "username" }`):
+
+| Método e caminho | O que faz |
+|---|---|
+| `POST /api/bot/bounties` | cria: `{ creator, title, description?, reward, createKey? }` (createKey evita cobrar duas vezes) |
+| `GET /api/bot/bounties?status=active\|all\|open\|...&discordId=&limit=` | lista (`discordId` = criados ou aceitos pela pessoa) |
+| `GET /api/bot/bounties/<id>` | um bounty |
+| `POST /api/bot/bounties/<id>/accept` | aceitar |
+| `POST /api/bot/bounties/<id>/abandon` | quem aceitou desiste |
+| `POST /api/bot/bounties/<id>/complete` | criador confirma (paga quem fez) |
+| `POST /api/bot/bounties/<id>/cancel` | criador cancela enquanto aberto (devolve) |
+| `POST /api/bot/bounties/<id>/dispute` | criador ou quem aceitou abre disputa |
+
+Erros voltam com status (400, 403, 404, 409) e `{ "message": "..." }` em português, pronto pra mostrar no Discord.
+
 ## No bot Fonterector
 
-Já está pronto no repositório `fonterector` (`moedas.py` + `/saldo` no `bot.py`, seção "Moedas do Power Cards" do README de lá).
+Já está pronto no repositório `fonterector`: `moedas.py` (call + `/saldo`) e `bounty.py` (`/bounty`), seção "Moedas do Power Cards" do README de lá.
 Basta pôr `power_cards_url` e `power_cards_key` no `discord.json`. O código abaixo é um resumo do que ele faz.
 
 ## Código pro `bot.py`
@@ -140,7 +173,7 @@ Uma ordem que faz sentido, do mais fácil pro mais trabalhoso:
 1. ~~**Moedas por call + `/saldo`**~~ feito.
 2. **Quests diárias/semanais** no bot: "jogue 1 partida de Fonterector", "fique 1h na call", "abra 3 pacotes".
    Pra quests sobre o Power Cards, o site pode ganhar um endpoint `GET /api/bot/users/<id>/stats` (pacotes abertos hoje etc.).
-3. **Bounty**: `/bounty criar descrição recompensa` → o criador **paga a recompensa na hora** (vai pra um "cofre"),
+3. ~~**Bounty**~~ feito (seção acima). Ideia original: `/bounty criar descrição recompensa` → o criador **paga a recompensa na hora** (vai pra um "cofre"),
    alguém aceita, o criador confirma que foi feito, e o cofre vai pro executor. Cancelou antes de alguém aceitar → devolve.
    Isso precisa de tabelas de bounty no Power Cards e endpoints `/api/bot/bounties/...` (sem isso, um bug no bot criaria moedas do nada).
    Vale ter um limite de bounties abertas por pessoa e um admin que resolve disputa.

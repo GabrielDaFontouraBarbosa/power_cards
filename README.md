@@ -14,7 +14,10 @@ Express + React (Vite) + Drizzle + PostgreSQL.
   - "Importar várias imagens" cria uma carta por arquivo (nome tirado do nome do arquivo), já **desativadas**,
     pra você revisar raridade e nome e ativar;
   - carta desativada não sai mais nos pacotes, mas quem já tem continua tendo. Carta que alguém já tem não pode ser apagada;
-  - aba "Jogadores e moedas": ver saldo de todo mundo e dar/tirar moedas.
+  - aba "Jogadores e moedas": ver saldo de todo mundo e dar/tirar moedas;
+  - aba "Bounties": acompanhar os bounties do Discord e decidir disputas.
+- **Bounties**: pelo bot (`/bounty criar`), alguém oferece moedas por um favor; a recompensa fica guardada até
+  o criador confirmar que foi feito. Regras em [docs/INTEGRACAO-BOT.md](docs/INTEGRACAO-BOT.md#bounties).
 
 ## Variáveis de ambiente
 
@@ -29,6 +32,7 @@ Veja `.env.example`. No Replit, ficam em **Secrets**.
 | `ADMIN_DISCORD_IDS` | Seu ID do Discord (e de quem mais for admin), separados por vírgula |
 | `BOT_API_KEY` | Chave que o bot usa pra dar moedas. Sem ela a API do bot fica desligada |
 | `FREE_PACKS_PER_DAY`, `PACK_COST`, `GAME_TIMEZONE` | Regras do jogo (opcionais) |
+| `BOUNTY_MIN_REWARD`, `BOUNTY_MAX_OPEN` | Recompensa mínima e bounties em andamento por pessoa (opcionais, 10 e 5) |
 
 Pra descobrir seu ID do Discord: Configurações → Avançado → Modo desenvolvedor, depois botão direito no seu nome → Copiar ID.
 Ou entre no `/admin` logado: a página mostra seu ID.

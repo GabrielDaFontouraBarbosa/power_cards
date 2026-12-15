@@ -15,7 +15,7 @@ export class HttpError extends Error {
   }
 }
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 function isUniqueViolation(err: unknown): boolean {
   return typeof err === "object" && err !== null && (err as { code?: string }).code === "23505";
@@ -25,7 +25,7 @@ export interface CoinChange {
   userId: number;
   amount: number;
   reason: string;
-  source: "bot" | "admin" | "pack";
+  source: "bot" | "admin" | "pack" | "bounty";
   idempotencyKey?: string | null;
 }
 
@@ -62,7 +62,14 @@ export class DatabaseStorage {
       .values({ discordId, username: username || `discord:${discordId}` })
       .onConflictDoNothing({ target: users.discordId })
       .returning();
-    return user ?? (await this.getUserByDiscordId(discordId))!;
+    if (user) return user;
+    const existing = (await this.getUserByDiscordId(discordId))!;
+    // Pré-cadastro sem nome: aproveita o nome que o bot mandou agora.
+    if (username && existing.username === `discord:${discordId}`) {
+      const [renamed] = await db.update(users).set({ username }).where(eq(users.id, existing.id)).returning();
+      return renamed;
+    }
+    return existing;
   }
 
   async listUsersForAdmin(): Promise<AdminUser[]> {
@@ -157,13 +164,13 @@ export class DatabaseStorage {
   // ───────── Moedas ─────────
 
   /** Trava a linha do usuário até o fim da transação: operações do mesmo usuário rodam uma de cada vez. */
-  private async lockUser(tx: Tx, userId: number): Promise<User> {
+  async lockUser(tx: Tx, userId: number): Promise<User> {
     const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update");
     if (!user) throw new HttpError(404, "Usuário não encontrado");
     return user;
   }
 
-  private async applyCoins(tx: Tx, user: User, change: CoinChange): Promise<number> {
+  async applyCoins(tx: Tx, user: User, change: CoinChange): Promise<number> {
     const balance = user.coins + change.amount;
     if (balance < 0) {
       throw new HttpError(409, `Moedas insuficientes (tem ${user.coins}, precisa de ${-change.amount})`);

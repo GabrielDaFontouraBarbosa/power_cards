@@ -7,6 +7,10 @@ import { setupAuth, requireAuth, requireAdmin, isAdmin } from "./auth";
 import { config } from "./config";
 import { cardInputSchema, cardUpdateSchema, type InsertCard } from "@shared/schema";
 import type { CollectionResponse, MeResponse } from "@shared/routes";
+import {
+  acceptBounty, abandonBounty, cancelBounty, completeBounty, createBounty, disputeBounty,
+  getBounty, listBounties, resolveBounty,
+} from "./bounties";
 
 /** Envolve handlers async: erro vira resposta JSON com o status certo. */
 function handle(fn: (req: Request, res: Response) => Promise<unknown>): RequestHandler {
@@ -57,6 +61,25 @@ const botCoinsSchema = z.object({
   amount: z.number().int().refine((n) => n !== 0, "amount não pode ser 0").refine((n) => Math.abs(n) <= 1_000_000, "amount grande demais"),
   reason: z.string().trim().min(1).max(200),
   idempotencyKey: z.string().trim().min(1).max(200).optional(),
+});
+
+const actorSchema = z.object({
+  discordId: discordIdSchema,
+  username: z.string().trim().min(1).max(64).optional(),
+});
+
+const createBountySchema = z.object({
+  creator: actorSchema,
+  title: z.string().trim().min(3, "Título muito curto").max(100, "Título com no máximo 100 letras"),
+  description: z.string().trim().max(1000).nullable().optional(),
+  reward: z.number().int().positive().max(1_000_000),
+  createKey: z.string().trim().min(1).max(200).optional(),
+});
+
+const bountyListSchema = z.object({
+  status: z.enum(["active", "all", "open", "accepted", "disputed", "done", "cancelled"]).optional(),
+  discordId: discordIdSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 const adminCoinsSchema = z.object({
@@ -199,6 +222,43 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       idempotencyKey: body.idempotencyKey,
     });
     res.json({ discordId: body.discordId, ...result });
+  }));
+
+  // Bounties (ver server/bounties.ts pra regra completa)
+  app.get("/api/bot/bounties", requireBot, handle(async (req, res) => {
+    res.json(await listBounties(bountyListSchema.parse(req.query)));
+  }));
+
+  app.get("/api/bot/bounties/:id", requireBot, handle(async (req, res) => {
+    res.json(await getBounty(parseId(req.params.id as string)));
+  }));
+
+  app.post("/api/bot/bounties", requireBot, handle(async (req, res) => {
+    const body = createBountySchema.parse(req.body);
+    const result = await createBounty(body);
+    res.status(result.duplicate ? 200 : 201).json(result);
+  }));
+
+  const bountyActions = {
+    accept: acceptBounty,
+    abandon: abandonBounty,
+    complete: completeBounty,
+    cancel: cancelBounty,
+    dispute: disputeBounty,
+  } as const;
+  for (const [action, fn] of Object.entries(bountyActions)) {
+    app.post(`/api/bot/bounties/:id/${action}`, requireBot, handle(async (req, res) => {
+      res.json(await fn(parseId(req.params.id as string), actorSchema.parse(req.body)));
+    }));
+  }
+
+  app.get("/api/admin/bounties", requireAdmin, handle(async (req, res) => {
+    res.json(await listBounties({ ...bountyListSchema.parse(req.query), limit: 100 }));
+  }));
+
+  app.post("/api/admin/bounties/:id/resolve", requireAdmin, handle(async (req, res) => {
+    const { payTo } = z.object({ payTo: z.enum(["hunter", "creator"]) }).parse(req.body);
+    res.json(await resolveBounty(parseId(req.params.id as string), payTo, req.user!.username));
   }));
 
   await seedDatabase();

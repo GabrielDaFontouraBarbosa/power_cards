@@ -1,5 +1,5 @@
 // Formato das respostas da API, compartilhado entre servidor e cliente.
-import type { Card, User } from "./schema";
+import type { BountyStatus, Card, User } from "./schema";
 
 export type MeResponse = (User & { isAdmin: boolean }) | null;
 
@@ -41,4 +41,23 @@ export interface AdminUser {
 
 export interface ErrorResponse {
   message: string;
+}
+
+export interface BountyPerson {
+  discordId: string;
+  username: string;
+}
+
+export interface BountyView {
+  id: number;
+  title: string;
+  description: string | null;
+  reward: number;
+  status: BountyStatus;
+  creator: BountyPerson;
+  hunter: BountyPerson | null;
+  createdAt: string | null;
+  acceptedAt: string | null;
+  closedAt: string | null;
+  resolution: string | null;
 }
