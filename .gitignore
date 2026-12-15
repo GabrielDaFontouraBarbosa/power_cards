@@ -1,9 +1,8 @@
 node_modules/
 dist/
-.env
-.env.localnode_modules
-dist
-.DS_Store
 server/public
+.env
+.env.local
+.DS_Store
 vite.config.ts.*
 *.tar.gz

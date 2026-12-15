@@ -1,72 +1,27 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { Card } from "@shared/schema";
-
-export interface PackStatus {
-  openedToday: number;
-  remaining: number;
-}
-
-export interface PackOpenResult {
-  success: boolean;
-  cards: Card[];
-  message?: string;
-}
+import type { OpenPackResponse, PackStatus } from "@shared/routes";
+import { apiFetch } from "@/lib/api";
 
 export function usePackStatus(isAuthenticated: boolean) {
-  return useQuery<PackStatus | null>({
+  return useQuery<PackStatus>({
     queryKey: ["/api/packs/status"],
-    queryFn: async () => {
-      const res = await fetch("/api/packs/status", { credentials: "include" });
-      if (res.status === 401) return null;
-      if (!res.ok) throw new Error("Failed to fetch pack status");
-      return await res.json();
-    },
+    queryFn: () => apiFetch<PackStatus>("/api/packs/status"),
     enabled: isAuthenticated,
+    // moedas podem chegar pelo bot a qualquer momento
+    refetchOnWindowFocus: true,
+    staleTime: 30_000,
   });
 }
 
 export function useOpenPack() {
   const queryClient = useQueryClient();
-  
-  return useMutation<PackOpenResult, Error, void>({
-    mutationFn: async () => {
-      const res = await fetch("/api/open-pack", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
-      
-      const data = await res.json();
-      
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to open pack");
-      }
-      
-      return data;
-    },
-    onSuccess: () => {
-      // Invalidate both pack status and collection so they update in the background
-      queryClient.invalidateQueries({ queryKey: ["/api/packs/status"] });
+  return useMutation<OpenPackResponse, Error, void>({
+    mutationFn: () => apiFetch<OpenPackResponse>("/api/open-pack", { method: "POST" }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["/api/packs/status"], data.status);
       queryClient.invalidateQueries({ queryKey: ["/api/collection"] });
     },
-  });
-}
-
-export function useResetPacks() {
-  const queryClient = useQueryClient();
-  return useMutation<{ success: boolean }, Error, void>({
-    mutationFn: async () => {
-      const res = await fetch("/api/packs/reset", {
-        method: "POST",
-        credentials: "include",
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to reset packs");
-      }
-      return data;
-    },
-    onSuccess: () => {
+    onError: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/packs/status"] });
     },
   });

@@ -17,28 +17,17 @@ export default function Home() {
   const [revealedCards, setRevealedCards] = useState<Card[] | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleOpenPack = () => {
-    if (!packStatus || packStatus.remaining <= 0) {
-      toast({
-        title: "Out of packs!",
-        description: "You've opened all your daily packs. Come back tomorrow!",
-        variant: "destructive",
-      });
-      return;
-    }
+  const canOpen = !!packStatus && (packStatus.freeRemaining > 0 || packStatus.coins >= packStatus.packCost);
 
+  const handleOpenPack = () => {
     openPackMutation.mutate(undefined, {
       onSuccess: (data) => {
         setRevealedCards(data.cards);
         setIsModalOpen(true);
       },
       onError: (err) => {
-        toast({
-          title: "Error",
-          description: err.message,
-          variant: "destructive",
-        });
-      }
+        toast({ title: "Não deu pra abrir", description: err.message, variant: "destructive" });
+      },
     });
   };
 
@@ -68,15 +57,15 @@ export default function Home() {
         {isAuthLoading ? (
           <div className="py-12 flex flex-col items-center">
             <Loader2 className="animate-spin text-primary w-10 h-10 mb-4" />
-            <p className="text-muted-foreground font-medium">Loading your profile...</p>
+            <p className="text-muted-foreground font-medium">Carregando seu perfil...</p>
           </div>
         ) : !user ? (
           <div className="glass-panel p-8 rounded-3xl w-full max-w-md mx-auto mt-4">
             <h3 className="font-display font-bold text-2xl mb-2">Preparado?</h3>
-            <p className="text-muted-foreground mb-6">Venda suas informações pessoais para mim e ganhe dopamina grátis!s.</p>
+            <p className="text-muted-foreground mb-6">Venda suas informações pessoais para mim e ganhe dopamina grátis!</p>
             <a href="/api/auth/discord" className="block w-full">
               <Button size="lg" className="w-full text-lg h-14 rounded-xl shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/40 transition-all font-bold">
-                Login with Discord
+                Entrar com o Discord
               </Button>
             </a>
           </div>
@@ -87,31 +76,42 @@ export default function Home() {
             <div className="glass-panel p-8 rounded-3xl border-2 border-primary/10 relative overflow-hidden">
               <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/10 rounded-full blur-3xl" />
               
-              <h3 className="font-display font-bold text-2xl mb-1 relative z-10">Booster Diário</h3>
+              <h3 className="font-display font-bold text-2xl mb-1 relative z-10">Booster</h3>
               
-              {isPackStatusLoading ? (
+              {isPackStatusLoading || !packStatus ? (
                 <div className="h-6 w-32 bg-muted rounded animate-pulse my-4" />
               ) : (
-                <p className="text-muted-foreground font-medium mb-6 relative z-10">
-                  Abra quantos pacotes você quiser hoje! 🎉
-                </p>
+                <div className="mb-6 relative z-10 space-y-1">
+                  <p className="text-muted-foreground font-medium">
+                    {packStatus.freeRemaining > 0
+                      ? `${packStatus.freeRemaining} de ${packStatus.freePerDay} pacotes grátis hoje 🎁`
+                      : `Grátis de hoje acabaram. Pacote extra: ${packStatus.packCost} 🪙`}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Você tem <span className="font-bold text-foreground">{packStatus.coins} 🪙</span>. Ganhe mais nas quests do bot no Discord.
+                  </p>
+                </div>
               )}
 
               <Button 
                 onClick={handleOpenPack}
-                disabled={openPackMutation.isPending}
+                disabled={openPackMutation.isPending || !canOpen}
                 size="lg"
                 className="w-full text-lg h-16 rounded-2xl shadow-xl shadow-primary/30 hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/40 transition-all duration-300 font-bold bg-gradient-to-r from-primary to-blue-500 text-white border-0 relative overflow-hidden group"
               >
                 <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out" />
                 {openPackMutation.isPending ? (
                   <>
-                    <Loader2 className="animate-spin mr-2" /> Tearing Wrapper...
+                    <Loader2 className="animate-spin mr-2" /> Rasgando o pacote...
                   </>
-                ) : packStatus?.remaining === 0 ? (
-                  "Out of Packs"
+                ) : !packStatus ? (
+                  "Abrir pacote"
+                ) : packStatus.freeRemaining > 0 ? (
+                  "Abrir pacote grátis!"
+                ) : canOpen ? (
+                  `Abrir por ${packStatus.packCost} 🪙`
                 ) : (
-                  "Open a Pack Now!"
+                  "Sem pacotes nem moedas"
                 )}
               </Button>
             </div>
@@ -123,8 +123,8 @@ export default function Home() {
                     <Layers size={24} />
                   </div>
                   <div className="text-left">
-                    <h4 className="font-bold text-foreground font-display text-lg">My Collection</h4>
-                    <p className="text-sm text-muted-foreground">View all your obtained cards</p>
+                    <h4 className="font-bold text-foreground font-display text-lg">Minha coleção</h4>
+                    <p className="text-sm text-muted-foreground">Veja todas as cartas que você já tirou</p>
                   </div>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-background flex items-center justify-center shadow-sm group-hover:translate-x-1 transition-transform">
