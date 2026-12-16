@@ -3,7 +3,7 @@ import type { Express, Request, Response, NextFunction, RequestHandler } from "e
 import type { Server } from "http";
 import { z } from "zod";
 import { storage, HttpError } from "./storage";
-import { setupAuth, requireAuth, requireAdmin, isAdmin } from "./auth";
+import { setupAuth, ensureSessionTable, requireAuth, requireAdmin, isAdmin } from "./auth";
 import { config } from "./config";
 import { cardInputSchema, cardUpdateSchema, type InsertCard } from "@shared/schema";
 import type { CollectionResponse, MeResponse } from "@shared/routes";
@@ -89,6 +89,7 @@ const adminCoinsSchema = z.object({
 });
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
+  await ensureSessionTable();
   setupAuth(app);
 
   // ───────── Jogador ─────────
