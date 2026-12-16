@@ -50,6 +50,23 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
+/**
+ * Cria a tabela de sessões (logins) se não existir.
+ * O connect-pg-simple sabe criar sozinho, mas lê um arquivo table.sql do próprio pacote,
+ * que não vai junto no build de produção (dist/index.cjs). Por isso a gente cria aqui.
+ */
+export async function ensureSessionTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS "session" (
+      "sid" varchar NOT NULL COLLATE "default",
+      "sess" json NOT NULL,
+      "expire" timestamp(6) NOT NULL,
+      CONSTRAINT "session_pkey" PRIMARY KEY ("sid")
+    );
+    CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "session" ("expire");
+  `);
+}
+
 export function setupAuth(app: Express) {
   if (config.isProduction) {
     // Replit e afins ficam atrás de proxy HTTPS; sem isso o cookie "secure" nunca é enviado.
@@ -61,7 +78,7 @@ export function setupAuth(app: Express) {
       secret: sessionSecret(),
       resave: false,
       saveUninitialized: false,
-      store: new PostgresStore({ pool, createTableIfMissing: true }),
+      store: new PostgresStore({ pool, createTableIfMissing: false }), // ver ensureSessionTable
       cookie: {
         httpOnly: true,
         sameSite: "lax",
@@ -125,11 +142,22 @@ export function setupAuth(app: Express) {
     passport.authenticate("discord")(req, res, next);
   });
 
-  app.get(
-    "/api/auth/callback/discord",
-    passport.authenticate("discord", { failureRedirect: "/" }),
-    (_req, res) => res.redirect("/"),
-  );
+  // Se o login falhar, volta pra home com ?login=erro (a home mostra um aviso) em vez de uma página de erro crua.
+  app.get("/api/auth/callback/discord", (req, res, next) => {
+    passport.authenticate("discord", (err: unknown, user: Express.User | false) => {
+      if (err || !user) {
+        console.error("Login com Discord falhou:", err ?? "sem usuário (cancelado ou code inválido)");
+        return res.redirect("/?login=erro");
+      }
+      req.logIn(user, (loginErr) => {
+        if (loginErr) {
+          console.error("Não deu pra salvar a sessão:", loginErr);
+          return res.redirect("/?login=erro");
+        }
+        res.redirect("/");
+      });
+    })(req, res, next);
+  });
 
   app.post("/api/auth/logout", (req, res) => {
     req.logout((err) => {

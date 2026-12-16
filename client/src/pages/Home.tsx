@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { usePackStatus, useOpenPack } from "@/hooks/use-packs";
@@ -13,6 +13,19 @@ export default function Home() {
   const { data: packStatus, isLoading: isPackStatusLoading } = usePackStatus(!!user);
   const openPackMutation = useOpenPack();
   const { toast } = useToast();
+
+  // O servidor manda pra /?login=erro quando o login com Discord falha.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("login") === "erro") {
+      toast({
+        title: "Não deu pra entrar com o Discord",
+        description: "Tenta de novo. Se continuar, avisa o admin.",
+        variant: "destructive",
+      });
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, [toast]);
   
   const [revealedCards, setRevealedCards] = useState<Card[] | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
