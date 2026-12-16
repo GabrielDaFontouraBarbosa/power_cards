@@ -1,37 +1,23 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { User } from "@shared/schema";
+import type { MeResponse } from "@shared/routes";
+import { apiFetch } from "@/lib/api";
 
 export function useAuth() {
-  return useQuery<User | null>({
+  return useQuery<MeResponse>({
     queryKey: ["/api/auth/me"],
-    queryFn: async () => {
-      const res = await fetch("/api/auth/me", { credentials: "include" });
-      if (!res.ok) {
-        if (res.status === 401) return null;
-        throw new Error("Failed to fetch user");
-      }
-      return await res.json();
-    },
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    queryFn: () => apiFetch<MeResponse>("/api/auth/me"),
+    staleTime: 1000 * 60 * 5,
     retry: false,
   });
 }
 
 export function useLogout() {
   const queryClient = useQueryClient();
-  
   return useMutation({
-    mutationFn: async () => {
-      const res = await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to logout");
-      return res.json();
-    },
+    mutationFn: () => apiFetch("/api/auth/logout", { method: "POST" }),
     onSuccess: () => {
+      queryClient.clear();
       queryClient.setQueryData(["/api/auth/me"], null);
-      queryClient.clear(); // Clear all other caches (collection, packs, etc)
     },
   });
 }

@@ -13,6 +13,9 @@ declare module "http" {
   }
 }
 
+// Upload de imagem do editor chega em base64: só essa rota aceita corpo grande.
+app.use("/api/admin/images", express.json({ limit: "5mb" }));
+
 app.use(
   express.json({
     verify: (req, _res, buf) => {
@@ -34,29 +37,15 @@ export function log(message: string, source = "express") {
   console.log(`${formattedTime} [${source}] ${message}`);
 }
 
+// Log só de método, caminho, status e tempo: corpo das respostas tem dado de usuário.
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
   res.on("finish", () => {
-    const duration = Date.now() - start;
     if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      log(logLine);
+      log(`${req.method} ${path} ${res.statusCode} in ${Date.now() - start}ms`);
     }
   });
-
   next();
 });
 
@@ -65,7 +54,8 @@ app.use((req, res, next) => {
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
+    // Erro 500 não expõe detalhe interno (mensagem do banco etc.) pro navegador.
+    const message = status >= 500 ? "Erro interno do servidor" : err.message || "Erro";
 
     console.error("Internal Server Error:", err);
 

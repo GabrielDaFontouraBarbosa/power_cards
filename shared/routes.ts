@@ -1,104 +1,63 @@
-import { z } from 'zod';
-import { users, cards } from './schema';
+// Formato das respostas da API, compartilhado entre servidor e cliente.
+import type { BountyStatus, Card, User } from "./schema";
 
-export const errorSchemas = {
-  validation: z.object({
-    message: z.string(),
-    field: z.string().optional(),
-  }),
-  unauthorized: z.object({
-    message: z.string(),
-  }),
-  internal: z.object({
-    message: z.string(),
-  }),
-};
+export type MeResponse = (User & { isAdmin: boolean }) | null;
 
-const cardSchema = z.custom<typeof cards.$inferSelect>();
+export interface PackStatus {
+  openedToday: number;
+  freePerDay: number;
+  freeRemaining: number;
+  packCost: number;
+  coins: number;
+}
 
-export const api = {
-  auth: {
-    me: {
-      method: 'GET' as const,
-      path: '/api/auth/me' as const,
-      responses: {
-        200: z.custom<typeof users.$inferSelect | null>(),
-      },
-    },
-    logout: {
-      method: 'POST' as const,
-      path: '/api/auth/logout' as const,
-      responses: {
-        200: z.object({ message: z.string() }),
-      }
-    }
-  },
-  packs: {
-    open: {
-      method: 'POST' as const,
-      path: '/api/open-pack' as const,
-      responses: {
-        200: z.object({
-          success: z.boolean(),
-          cards: z.array(cardSchema),
-          message: z.string().optional()
-        }),
-        400: errorSchemas.validation,
-        401: errorSchemas.unauthorized,
-      },
-    },
-    status: {
-      method: 'GET' as const,
-      path: '/api/packs/status' as const,
-      responses: {
-        200: z.object({
-          openedToday: z.number(),
-          remaining: z.number()
-        }),
-        401: errorSchemas.unauthorized,
-      }
-    },
-    reset: {
-      method: 'POST' as const,
-      path: '/api/packs/reset' as const,
-      responses: {
-        200: z.object({ success: z.boolean() }),
-        401: errorSchemas.unauthorized,
-      }
-    }
-  },
-  collection: {
-    list: {
-      method: 'GET' as const,
-      path: '/api/collection' as const,
-      responses: {
-        200: z.object({
-          cards: z.array(z.object({
-            card: cardSchema,
-            quantity: z.number(),
-            firstObtainedAt: z.any()
-          })),
-          stats: z.object({
-            totalOwned: z.number(),
-            uniqueOwned: z.number(),
-            packsOpenedToday: z.number(),
-            remainingPacksToday: z.number(),
-          })
-        }),
-        401: errorSchemas.unauthorized,
-      }
-    }
-  }
-};
+export interface OpenPackResponse {
+  cards: Card[];
+  paidWith: "free" | "coins";
+  status: PackStatus;
+}
 
-export function buildUrl(path: string, params?: Record<string, string | number>): string {
-  let url = path;
-  if (params) {
-    Object.entries(params).forEach(([key, value]) => {
-      if (url.includes(`:${key}`)) {
-        url = url.replace(`:${key}`, String(value));
-      }
-    });
-  }
-  return url;
+export interface CollectionResponse {
+  cards: { card: Card; quantity: number; firstObtainedAt: string | null }[];
+  stats: {
+    totalOwned: number;
+    uniqueOwned: number;
+    totalCardsInSet: number;
+  };
+}
+
+export interface AdminCard extends Card {
+  ownersCount: number;
+}
+
+export interface AdminUser {
+  id: number;
+  discordId: string;
+  username: string;
+  avatarUrl: string | null;
+  coins: number;
+  uniqueCards: number;
+}
+
+export interface ErrorResponse {
+  message: string;
+}
+
+export interface BountyPerson {
+  discordId: string;
+  username: string;
+}
+
+export interface BountyView {
+  id: number;
+  title: string;
+  description: string | null;
+  reward: number;
+  status: BountyStatus;
+  creator: BountyPerson;
+  hunter: BountyPerson | null;
+  createdAt: string | null;
+  acceptedAt: string | null;
+  closedAt: string | null;
+  resolution: string | null;
 }

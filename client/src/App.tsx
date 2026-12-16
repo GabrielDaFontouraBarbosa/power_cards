@@ -8,12 +8,14 @@ import NotFound from "@/pages/not-found";
 import { Navbar } from "@/components/Navbar";
 import Home from "@/pages/Home";
 import Collection from "@/pages/Collection";
+import Admin from "@/pages/Admin";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/collection" component={Collection} />
+      <Route path="/admin" component={Admin} />
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>

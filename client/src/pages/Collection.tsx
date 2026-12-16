@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useCollection } from "@/hooks/use-collection";
@@ -17,12 +17,6 @@ export default function Collection() {
   const [searchQuery, setSearchQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<RarityFilter>('ALL');
 
-  // Protected route handling
-  if (!isAuthLoading && !user) {
-    setLocation("/");
-    return null;
-  }
-
   const filteredCards = useMemo(() => {
     if (!collectionData?.cards) return [];
     
@@ -35,12 +29,18 @@ export default function Collection() {
     });
   }, [collectionData, searchQuery, rarityFilter]);
 
+  // Sem login: volta pra home (depois dos hooks, pra não quebrar a ordem deles)
+  useEffect(() => {
+    if (!isAuthLoading && !user) setLocation("/");
+  }, [isAuthLoading, user, setLocation]);
+  if (!isAuthLoading && !user) return null;
+
   if (isAuthLoading || isCollectionLoading) {
     return (
       <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center">
         <div className="flex flex-col items-center">
           <Loader2 className="w-12 h-12 text-primary animate-spin mb-4" />
-          <h2 className="text-xl font-display font-bold text-muted-foreground">Loading your binder...</h2>
+          <h2 className="text-xl font-display font-bold text-muted-foreground">Carregando seu fichário...</h2>
         </div>
       </div>
     );
@@ -52,26 +52,24 @@ export default function Collection() {
       {/* Header & Stats */}
       <div className="mb-8 sm:mb-12">
         <h1 className="text-3xl sm:text-5xl font-display font-black tracking-tight text-foreground mb-6">
-          Card Binder
+          Fichário
         </h1>
         
         {collectionData?.stats && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <div className="glass-panel p-4 rounded-2xl border-l-4 border-l-primary">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Total Cards</p>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Total de cartas</p>
               <p className="text-2xl font-display font-bold">{collectionData.stats.totalOwned}</p>
             </div>
             <div className="glass-panel p-4 rounded-2xl border-l-4 border-l-secondary">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Unique Cards</p>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Cartas diferentes</p>
               <p className="text-2xl font-display font-bold">{collectionData.stats.uniqueOwned}</p>
             </div>
             <div className="glass-panel p-4 rounded-2xl border-l-4 border-l-accent">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Packs Opened Today</p>
-              <p className="text-2xl font-display font-bold">{collectionData.stats.packsOpenedToday}</p>
-            </div>
-            <div className="glass-panel p-4 rounded-2xl border-l-4 border-l-green-500">
-              <p className="text-sm font-medium text-muted-foreground mb-1">Packs Remaining</p>
-              <p className="text-2xl font-display font-bold">{collectionData.stats.remainingPacksToday}</p>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Progresso do set</p>
+              <p className="text-2xl font-display font-bold">
+                {collectionData.stats.uniqueOwned}/{collectionData.stats.totalCardsInSet}
+              </p>
             </div>
           </div>
         )}
@@ -82,7 +80,7 @@ export default function Collection() {
         <div className="relative w-full sm:w-auto sm:min-w-[300px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
           <Input 
-            placeholder="Search by name or set..." 
+            placeholder="Buscar por nome ou set..." 
             className="pl-10 h-12 bg-background border-2 rounded-xl focus-visible:ring-primary/20 text-base"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -101,7 +99,7 @@ export default function Collection() {
                   : 'bg-background text-muted-foreground hover:bg-slate-200 dark:hover:bg-slate-800'
                 }`}
             >
-              {rarity === 'ALL' ? 'All Rarities' : rarity}
+              {rarity === 'ALL' ? 'Todas' : rarity}
             </button>
           ))}
         </div>
@@ -122,15 +120,15 @@ export default function Collection() {
       ) : (
         <div className="py-24 text-center flex flex-col items-center glass-panel rounded-3xl">
           <Library className="w-16 h-16 text-muted-foreground/50 mb-4" />
-          <h3 className="text-2xl font-display font-bold text-foreground mb-2">No cards found</h3>
+          <h3 className="text-2xl font-display font-bold text-foreground mb-2">Nenhuma carta</h3>
           <p className="text-muted-foreground mb-6">
             {collectionData?.cards.length === 0 
-              ? "Your binder is completely empty. Time to open some packs!" 
-              : "No cards match your current filters."}
+              ? "Seu fichário está vazio. Bora abrir pacote!" 
+              : "Nenhuma carta com esses filtros."}
           </p>
           {collectionData?.cards.length === 0 && (
             <Link href="/">
-              <Button size="lg" className="rounded-xl shadow-lg">Go to Shop</Button>
+              <Button size="lg" className="rounded-xl shadow-lg">Abrir pacotes</Button>
             </Link>
           )}
         </div>
