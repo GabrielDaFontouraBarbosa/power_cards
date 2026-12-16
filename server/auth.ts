@@ -69,8 +69,9 @@ export async function ensureSessionTable() {
 
 export function setupAuth(app: Express) {
   if (config.isProduction) {
-    // Replit e afins ficam atrás de proxy HTTPS; sem isso o cookie "secure" nunca é enviado.
-    app.set("trust proxy", 1);
+    // Render, Replit e afins ficam atrás de proxy HTTPS (às vezes mais de um, ex. Cloudflare + balanceador).
+    // O app só é acessível por esses proxies, então confiar em todos é seguro e evita contar errado.
+    app.set("trust proxy", true);
   }
 
   app.use(
@@ -82,7 +83,9 @@ export function setupAuth(app: Express) {
       cookie: {
         httpOnly: true,
         sameSite: "lax",
-        secure: config.isProduction,
+        // "auto": marca o cookie como Secure quando a conexão chega como https. Com `true`, se o proxy não
+        // dissesse que é https o cookie simplesmente não era criado (login "funcionava" e não ficava salvo).
+        secure: config.isProduction ? "auto" : false,
         maxAge: THIRTY_DAYS,
       },
     }),
@@ -154,9 +157,26 @@ export function setupAuth(app: Express) {
           console.error("Não deu pra salvar a sessão:", loginErr);
           return res.redirect("/?login=erro");
         }
+        console.log(`Login ok: ${user.username} (https: ${req.secure}, proto: ${req.get("x-forwarded-proto") ?? "-"})`);
         res.redirect("/");
       });
     })(req, res, next);
+  });
+
+  // Diagnóstico de login: abra no navegador quando o login "funciona" mas não fica salvo.
+  // Não mostra nada secreto: só se o cookie chegou e o que o site acha da conexão.
+  app.get("/api/auth/diagnostico", (req, res) => {
+    const cookies = req.get("cookie") || "";
+    res.json({
+      logado: req.isAuthenticated(),
+      cookieDeSessaoChegou: /(?:^|;\s*)connect\.sid=/.test(cookies),
+      httpsSegundoOSite: req.secure,
+      protocolo: req.protocol,
+      xForwardedProto: req.get("x-forwarded-proto") ?? null,
+      host: req.get("host") ?? null,
+      publicUrl: process.env.PUBLIC_URL || process.env.NEXTAUTH_URL || null,
+      producao: config.isProduction,
+    });
   });
 
   app.post("/api/auth/logout", (req, res) => {
